@@ -1,127 +1,57 @@
 window.MobDB = {
+  // --- Standard Mobs ---
   ladybug: {
-    id: 'ladybug',
-    name: 'Ladybug',
-    baseHp: 45,
-    baseDmg: 10,
-    armorFactor: 0.8,
-    speed: 95,
-    radius: 22,
-    xp: 15,
-    color: '#ff4757',
-    shape: 'ladybug',
-    ai: 'chase',
-    drops: [
-      { petal: 'rose', baseWeight: 60 },
-      { petal: 'basic', baseWeight: 40 }
-    ]
+    id: 'ladybug', name: 'Ladybug', baseHp: 45, baseDmg: 10, armorFactor: 0.8, speed: 95, radius: 22, xp: 15,
+    color: '#ff4757', shape: 'ladybug', ai: 'chase',
+    drops: [{ petal: 'rose', baseWeight: 35 }, { petal: 'clover', baseWeight: 20 }]
   },
   bee: {
-    id: 'bee',
-    name: 'Bee',
-    baseHp: 38,
-    baseDmg: 18,
-    armorFactor: 0.5,
-    speed: 175,
-    radius: 18,
-    xp: 22,
-    color: '#ffa502',
-    shape: 'bee',
-    ai: 'dash',
-    drops: [
-      { petal: 'stinger', baseWeight: 55 },
-      { petal: 'faster', baseWeight: 45 }
-    ]
+    id: 'bee', name: 'Bee', baseHp: 38, baseDmg: 18, armorFactor: 0.5, speed: 175, radius: 18, xp: 22,
+    color: '#ffa502', shape: 'bee', ai: 'dash',
+    drops: [{ petal: 'stinger', baseWeight: 30 }, { petal: 'faster', baseWeight: 25 }]
   },
   boulder: {
-    id: 'boulder',
-    name: 'Boulder',
-    baseHp: 210,
-    baseDmg: 22,
-    armorFactor: 2.2,
-    speed: 18,
-    radius: 36,
-    xp: 40,
-    color: '#57606f',
-    shape: 'rock',
-    ai: 'drift',
-    drops: [
-      { petal: 'rock', baseWeight: 80 },
-      { petal: 'basic', baseWeight: 20 }
-    ]
+    id: 'boulder', name: 'Boulder', baseHp: 210, baseDmg: 22, armorFactor: 2.2, speed: 18, radius: 36, xp: 40,
+    color: '#57606f', shape: 'rock', ai: 'drift',
+    drops: [{ petal: 'rock', baseWeight: 35 }, { petal: 'soil', baseWeight: 25 }]
   },
-  hornet: {
-    id: 'hornet',
-    name: 'Hornet',
-    baseHp: 80,
-    baseDmg: 20,
-    armorFactor: 0.7,
-    speed: 130,
-    radius: 24,
-    xp: 35,
-    color: '#eccc68',
-    shape: 'hornet',
-    ai: 'ranged',
-    drops: [
-      { petal: 'stinger', baseWeight: 52 },
-      { petal: 'faster', baseWeight: 48 }
-    ]
+
+  // --- Mini-Boss Tier (1% Spawn Chance, 10x Multiplier) ---
+  elite_golem: {
+    id: 'elite_golem', name: 'Ancient Stone Golem (Mini-Boss)', baseHp: 2100, baseDmg: 220, armorFactor: 5.0, speed: 25, radius: 48, xp: 450,
+    color: '#2f3542', shape: 'rock', ai: 'drift', isMiniBoss: true,
+    drops: [{ petal: 'rock', baseWeight: 80 }, { petal: 'stone_of_cronus', baseWeight: 20 }]
   },
-  spider: {
-    id: 'spider',
-    name: 'Spider',
-    baseHp: 95,
-    baseDmg: 24,
-    armorFactor: 0.9,
-    speed: 160,
-    radius: 25,
-    xp: 38,
-    color: '#2f3542',
-    shape: 'spider',
-    ai: 'chase',
-    drops: [
-      { petal: 'faster', baseWeight: 50 },
-      { petal: 'leaf', baseWeight: 50 }
-    ]
+  elite_seraph: {
+    id: 'elite_seraph', name: 'Corrupted Seraph (Mini-Boss)', baseHp: 1500, baseDmg: 300, armorFactor: 2.5, speed: 140, radius: 32, xp: 500,
+    color: '#70a1ff', shape: 'bee', ai: 'dash', isMiniBoss: true,
+    drops: [{ petal: 'spark_of_prometheus', baseWeight: 70 }, { petal: 'rose_of_sharon', baseWeight: 30 }]
   },
-  cactus: {
-    id: 'cactus',
-    name: 'Cactus',
-    baseHp: 150,
-    baseDmg: 28,
-    armorFactor: 1.4,
-    speed: 0,
-    radius: 30,
-    xp: 32,
-    color: '#2ed573',
-    shape: 'cactus',
-    ai: 'stationary',
-    drops: [
-      { petal: 'peas', baseWeight: 62 },
-      { petal: 'leaf', baseWeight: 38 }
-    ]
+
+  // --- Apex Boss Tier (0.1% Spawn Chance / Combined Entity) ---
+  destroyer: {
+    id: 'destroyer', name: 'The Destroyer (World Boss)', baseHp: 12500, baseDmg: 650, armorFactor: 8.0, speed: 60, radius: 65, xp: 2500,
+    color: '#ff3838', shape: 'spider', ai: 'chase', isBoss: true,
+    drops: [{ petal: 'mjolnir', baseWeight: 50 }, { petal: 'shield_plank', baseWeight: 50 }]
   }
 };
 
 window.MobHelper = {
   getStats(mobId, rarityId) {
-    const def = MobDB[mobId];
+    const def = MobDB[mobId] || MobDB.ladybug;
     const rar = GameConfig.RARITIES[rarityId] || GameConfig.RARITIES[0];
-    const hp = Math.round(def.baseHp * rar.mobMult);
-    const dmg = Math.round(def.baseDmg * rar.mobMult);
-    const armor = Math.round(rar.armorBase * def.armorFactor);
+    
+    // Apply 10x mini-boss/boss multiplier if flagged
+    const tierMultiplier = def.isBoss ? 15 : (def.isMiniBoss ? 10 : 1);
 
-    // Bounded drop rate scaling: higher rarity shifts weight toward rarer primary drop,
-    // while strictly normalizing total probability to 1.0 (100%).
-    const scaled = def.drops.map((d, idx) => {
-      const powerBoost = idx === 0 ? (1 + rarityId * 0.15) : 1;
-      return { petal: d.petal, raw: d.baseWeight * powerBoost };
-    });
-    const sum = scaled.reduce((acc, item) => acc + item.raw, 0);
-    const normalizedDrops = scaled.map(item => ({
-      petal: item.petal,
-      prob: item.raw / sum,
-      chanceText: ((item.raw / sum) * 100).toFixed(1) + '%'
+    const hp = Math.round(def.baseHp * rar.mobMult * tierMultiplier);
+    const dmg = Math.round(def.baseDmg * rar.mobMult * tierMultiplier);
+    const armor = Math.round(rar.armorBase * def.armorFactor * (def.isBoss || def.isMiniBoss ? 2 : 1));
+
+    const normalizedDrops = def.drops.map(d => ({
+      petal: d.petal,
+      prob: 1.0,
+      chanceText: '100%'
     }));
 
     return { hp, dmg, armor, normalizedDrops };
@@ -132,23 +62,28 @@ window.WaveManager = {
   spawnWave(waveNum) {
     const mobs = [];
     const count = 6 + Math.floor(waveNum * 2.2);
-    const pool = ['ladybug', 'bee', 'boulder'];
-    if (waveNum >= 2) pool.push('cactus');
-    if (waveNum >= 3) pool.push('hornet');
-    if (waveNum >= 4) pool.push('spider');
-
-    // Scales up across all 9 rarities (0 = Common up to 8 = Eternal)
-    const maxRarity = Math.min(8, Math.floor((waveNum - 1) / 3));
-
+    
     for (let i = 0; i < count; i++) {
-      const typeKey = pool[Math.floor(Math.random() * pool.length)];
+      let typeKey = 'ladybug';
+      const roll = Math.random();
+
+      // Check spawn rates for rare tiers
+      if (roll < 0.001) {
+        typeKey = 'destroyer'; // 1/1000 chance
+      } else if (roll < 0.01) {
+        typeKey = Math.random() < 0.5 ? 'elite_golem' : 'elite_seraph'; // 1/100 chance
+      } else {
+        const standardPool = ['ladybug', 'bee', 'boulder'];
+        typeKey = standardPool[Math.floor(Math.random() * standardPool.length)];
+      }
+
       const def = MobDB[typeKey];
-      const rarityId = Math.random() < 0.35 ? maxRarity : Math.max(0, maxRarity - 1);
+      const rarityId = def.isBoss ? 8 : (def.isMiniBoss ? 5 : 0);
       const rar = GameConfig.RARITIES[rarityId];
       const stats = MobHelper.getStats(typeKey, rarityId);
 
-      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const dist = GameConfig.ARENA_RADIUS * (0.55 + Math.random() * 0.35);
+      const angle = (Math.PI * 2 * i) / count;
+      const dist = GameConfig.ARENA_RADIUS * 0.7;
 
       mobs.push({
         id: Math.random().toString(36).slice(2),
@@ -163,12 +98,12 @@ window.WaveManager = {
         armor: stats.armor,
         drops: stats.normalizedDrops,
         speed: def.speed,
-        radius: def.radius * (1 + rarityId * 0.06),
-        aiTimer: Math.random() * 2
+        radius: def.radius,
+        aiTimer: 0
       });
     }
 
-    DebugLog.log('WAVE', `Spawned Wave ${waveNum} (${mobs.length} mobs, max rarity: ${GameConfig.RARITIES[maxRarity].name})`);
+    DebugLog.log('WAVE', `Spawned Wave ${waveNum} with special encounters checked.`);
     return mobs;
   }
 };
