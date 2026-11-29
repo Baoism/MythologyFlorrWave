@@ -211,6 +211,11 @@ window.UI = {
         const curPct = (Progression.getPetalHpMultiplier() * 100).toFixed(1);
         const nextPct = !isMax ? (t.mults[t.tier] * 100).toFixed(1) : curPct;
         statPreview = `Current: ${curPct}% Petal HP ${!isMax ? `-> Next (${nextRar.name}): ${nextPct}%` : '(MAX)'}`;
+      } else if (key === 'reload') {
+        const curRed = t.tier > 0 ? Math.round(t.reductions[t.tier - 1] * 100) : 0;
+        const nextRed = !isMax ? Math.round(t.reductions[t.tier] * 100) : curRed;
+        const curSwap = Progression.getMinSwapCooldown();
+        statPreview = `Current: -${curRed}% Reload (${curSwap}s swap) ${!isMax ? `-> Next (${nextRar.name}): -${nextRed}%` : '(MAX)'}`;
       } else {
         statPreview = `Tier: ${curRar ? curRar.name : 'Unranked'} (${t.tier}/${t.maxTier})`;
       }
@@ -497,10 +502,11 @@ window.Game = {
     this.currentOrbitRadius += (targetOrbit - this.currentOrbitRadius) * Math.min(1, dt * 12);
 
     const totalSlots = Math.max(1, Progression.getSlotCount());
+    const reloadMult = Progression.getReloadMultiplier();
 
     this.activePetals.forEach(p => {
       if (p.dead) {
-        p.reloadTimer -= dt;
+        p.reloadTimer -= dt / reloadMult;
         if (p.reloadTimer <= 0) {
           p.dead = false;
           p.hp = p.stats.maxHp;
@@ -705,7 +711,7 @@ window.Game = {
         ctx.beginPath();
         ctx.moveTo(0, -r * 1.2);
         ctx.quadraticCurveTo(r * 1.2, 0, 0, r * 1.2);
-        ctx.quadraticCurveTo(-r * 1.2, 0, 0, -r * 1.2);
+        ctx.quadraticCurveTo(-r * 1.2, 0, 0, 0, -r * 1.2);
         break;
       case 'cluster':
         for (let i = 0; i < 3; i++) {
