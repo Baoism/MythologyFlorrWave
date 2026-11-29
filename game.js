@@ -54,8 +54,6 @@ window.UI = {
           <span>Damage: <strong>${GameConfig.formatNum(stats.dmg)}</strong></span>
           <span>Health: <strong>${GameConfig.formatNum(stats.maxHp)}</strong></span>
           <span>Reload: <strong>${stats.reload}s</strong></span>
-          ${stats.heal ? `<span>Heal: <strong>+${GameConfig.formatNum(stats.heal)} HP</strong></span>` : ''}
-          ${stats.regenBonus ? `<span>Regen: <strong>+${GameConfig.formatNum(stats.regenBonus)}/s</strong></span>` : ''}
         </div>
       `;
     } else if (type === 'mob') {
@@ -73,7 +71,6 @@ window.UI = {
           <span>Health: <strong>${GameConfig.formatNum(mStats.hp)}</strong></span>
           <span>Damage: <strong>${GameConfig.formatNum(mStats.dmg)}</strong></span>
           <span>Armor: <strong>${GameConfig.formatNum(mStats.armor)}</strong></span>
-          <span>Speed: <strong>${mobDef.speed}</strong></span>
         </div>
         <div style="font-size:11px; border-top:1px solid #444; padding-top:4px;">
           <strong style="color:#f1c40f">Drop Rates:</strong><br/>
@@ -91,7 +88,7 @@ window.UI = {
   updateHUD() {
     if (!window.Game) return;
     document.getElementById('wave-label').textContent = `Wave ${Game.wave}`;
-    document.getElementById('mobs-label').textContent = `Mobs: ${Game.mobs.length}`;
+    document.getElementById('mobs-label').innerHTML = `<span class="mob-counter-sprite"></span> Mobs: ${Game.mobs.length}`;
     document.getElementById('lvl-label').textContent = `Lvl ${Progression.level}`;
     document.getElementById('xp-bar-fill').style.width = `${Math.min(100, (Progression.xp / Progression.xpNext) * 100)}%`;
     document.getElementById('hp-label').textContent = `HP: ${GameConfig.formatNum(Game.player.hp)}/${GameConfig.formatNum(Game.player.maxHp)}`;
@@ -102,25 +99,34 @@ window.UI = {
   },
 
   renderLoadout() {
-    const bar = document.getElementById('loadout-bar');
-    bar.innerHTML = '';
-    const count = Progression.getSlotCount();
-    for (let i = 0; i < count; i++) {
-      const item = Progression.equipped[i];
-      const div = document.createElement('div');
-      div.className = 'slot';
-      div.onclick = () => Progression.unequip(i);
-      if (item) {
-        const stats = PetalHelper.getStats(item.petalId, item.rarityId);
-        div.style.borderColor = stats.rarity.color;
-        div.onmouseenter = (e) => this.showTooltip(e, 'petal', item.petalId, item.rarityId);
-        div.onmouseleave = () => this.hideTooltip();
-        div.innerHTML = `<div class="slot-dot" style="background:${stats.color}"></div><span>${stats.name}</span>`;
-      } else {
-        div.innerHTML = `<span style="color:#666">Empty</span>`;
+    ['loadout-bar-1', 'loadout-bar-2'].forEach((barId, idx) => {
+      const lId = idx + 1;
+      const bar = document.getElementById(barId);
+      if (!bar) return;
+      bar.innerHTML = '';
+      const count = Progression.getSlotCount();
+      const loadoutItems = Progression.loadouts[lId];
+
+      for (let i = 0; i < count; i++) {
+        const item = loadoutItems[i];
+        const div = document.createElement('div');
+        div.className = `slot ${Progression.activeLoadoutId === lId ? 'active-loadout-slot' : ''}`;
+        div.onclick = () => {
+          if (Progression.activeLoadoutId !== lId) Progression.switchLoadout(lId);
+          else Progression.unequip(i);
+        };
+        if (item) {
+          const stats = PetalHelper.getStats(item.petalId, item.rarityId);
+          div.style.borderColor = stats.rarity.color;
+          div.onmouseenter = (e) => this.showTooltip(e, 'petal', item.petalId, item.rarityId);
+          div.onmouseleave = () => this.hideTooltip();
+          div.innerHTML = `<div class="slot-dot" style="background:${stats.color}"></div><span>${stats.name}</span>`;
+        } else {
+          div.innerHTML = `<span style="color:#666">Empty</span>`;
+        }
+        bar.appendChild(div);
       }
-      bar.appendChild(div);
-    }
+    });
   },
 
   renderInventory() {
@@ -153,7 +159,7 @@ window.UI = {
             <div class="slot-dot" style="background:${stats.color}"></div>
             <strong style="color:${stats.rarity.color}">${stats.name} x${count}</strong>
             <span style="font-size:10px; color:#ddd">${stats.rarity.name}</span>
-            <button class="btn-equip" onclick="Progression.equip('${petalId}', ${rarityId}); UI.renderInventory();">Equip</button>
+            <button class="btn-equip" onclick="Progression.equip('${petalId}', ${rarityId}); UI.renderInventory(); UI.renderLoadout();">Equip</button>
           `;
           invGrid.appendChild(card);
         });
@@ -202,23 +208,7 @@ window.UI = {
       const curRar = t.tier > 0 ? GameConfig.RARITIES[t.tier - 1] : null;
       const nextRar = !isMax ? GameConfig.RARITIES[t.tier] : null;
 
-      let statPreview = '';
-      if (key === 'health') {
-        const curPct = Math.round(Progression.getHealthBonus() * 100);
-        const nextPct = !isMax ? Math.round(t.bonuses[t.tier] * 100) : curPct;
-        statPreview = `Current: +${curPct}% HP ${!isMax ? `-> Next (${nextRar.name}): +${nextPct}% HP` : '(MAX)'}`;
-      } else if (key === 'petalHealth') {
-        const curPct = (Progression.getPetalHpMultiplier() * 100).toFixed(1);
-        const nextPct = !isMax ? (t.mults[t.tier] * 100).toFixed(1) : curPct;
-        statPreview = `Current: ${curPct}% Petal HP ${!isMax ? `-> Next (${nextRar.name}): ${nextPct}%` : '(MAX)'}`;
-      } else if (key === 'reload') {
-        const curRed = t.tier > 0 ? Math.round(t.reductions[t.tier - 1] * 100) : 0;
-        const nextRed = !isMax ? Math.round(t.reductions[t.tier] * 100) : curRed;
-        const curSwap = Progression.getMinSwapCooldown();
-        statPreview = `Current: -${curRed}% Reload (${curSwap}s swap) ${!isMax ? `-> Next (${nextRar.name}): -${nextRed}%` : '(MAX)'}`;
-      } else {
-        statPreview = `Tier: ${curRar ? curRar.name : 'Unranked'} (${t.tier}/${t.maxTier})`;
-      }
+      let statPreview = `Tier: ${curRar ? curRar.name : 'Unranked'} (${t.tier}/${t.maxTier})`;
 
       const row = document.createElement('div');
       row.className = 'talent-row';
@@ -350,6 +340,10 @@ window.Game = {
       if (e.code === 'KeyZ') UI.openModal('inv-modal');
       if (e.code === 'KeyX') UI.openModal('talent-modal');
       if (e.code === 'KeyC') UI.openModal('craft-modal');
+      if (e.code === 'KeyR') {
+        const nextId = Progression.activeLoadoutId === 1 ? 2 : 1;
+        Progression.switchLoadout(nextId);
+      }
       if (e.code === 'Backquote') UI.openModal('debug-modal');
       if (e.code === 'Escape') UI.closeModals();
     });
@@ -377,7 +371,6 @@ window.Game = {
 
     this.lastTime = performance.now();
     requestAnimationFrame(t => this.loop(t));
-    DebugLog.log('GAME', 'Engine initialized.');
   },
 
   resize() {
@@ -637,7 +630,6 @@ window.Game = {
     }
 
     if (this.player.hp <= 0) {
-      DebugLog.log('PLAYER', `Defeated on Wave ${this.wave}. Showing summary.`);
       UI.showDeathSummary();
       this.player.hp = this.player.maxHp;
     }
@@ -711,7 +703,7 @@ window.Game = {
         ctx.beginPath();
         ctx.moveTo(0, -r * 1.2);
         ctx.quadraticCurveTo(r * 1.2, 0, 0, r * 1.2);
-        ctx.quadraticCurveTo(-r * 1.2, 0, 0, 0, -r * 1.2);
+        ctx.quadraticCurveTo(-r * 1.2, 0, 0, -r * 1.2);
         break;
       case 'cluster':
         for (let i = 0; i < 3; i++) {
