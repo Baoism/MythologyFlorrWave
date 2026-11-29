@@ -26,7 +26,7 @@ window.Progression = {
       desc: 'Decreases petal reload times up to 81.19% and removes swap delay',
       tier: 0,
       maxTier: 9,
-      costs: [2, 6, 10, 12, 16, 20, 24, 28, 32], // 150 TP total
+      costs: [2, 6, 10, 12, 16, 20, 24, 28, 32],
       reductions: [0.10, 0.19, 0.271, 0.3439, 0.4751, 0.5801, 0.6641, 0.7313, 0.8119],
       swapFloors: [2.0, 1.5, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0]
     },
@@ -59,13 +59,23 @@ window.Progression = {
     'stinger_0': 2
   },
 
-  equipped: [
-    { petalId: 'basic', rarityId: 0 },
-    { petalId: 'basic', rarityId: 0 },
-    { petalId: 'rose',  rarityId: 0 },
-    { petalId: 'stinger', rarityId: 0 },
-    null
-  ],
+  activeLoadoutId: 1, // 1 = Primary, 2 = Secondary
+  loadouts: {
+    1: [
+      { petalId: 'basic', rarityId: 0 },
+      { petalId: 'basic', rarityId: 0 },
+      { petalId: 'rose',  rarityId: 0 },
+      { petalId: 'stinger', rarityId: 0 },
+      null
+    ],
+    2: [
+      null, null, null, null, null
+    ]
+  },
+
+  get equipped() {
+    return this.loadouts[this.activeLoadoutId];
+  },
 
   runCollected: {},
   unlockedMobs: JSON.parse(localStorage.getItem('florr_unlocked_mobs') || '{}'),
@@ -96,6 +106,14 @@ window.Progression = {
     return t.swapFloors[t.tier - 1];
   },
 
+  switchLoadout(id) {
+    if (id !== 1 && id !== 2) return;
+    this.activeLoadoutId = id;
+    if (window.Game) Game.rebuildActivePetals();
+    UI.renderLoadout();
+    UI.toast(`Switched to Loadout ${id}`);
+  },
+
   resetRunCollection() {
     this.runCollected = {};
   },
@@ -117,7 +135,6 @@ window.Progression = {
       this.talentPoints += tpGain;
       this.xpNext = Math.round(this.xpNext * 1.48);
       if (window.Game) Game.recalcPlayerStats();
-      DebugLog.log('LEVEL', `Reached Level ${this.level}! +${tpGain} TP`);
       UI.toast(`Level Up! Lvl ${this.level} (+${tpGain} TP)`);
     }
     UI.updateHUD();
@@ -133,17 +150,20 @@ window.Progression = {
     const key = `${petalId}_${rarityId}`;
     if (!this.inventory[key] || this.inventory[key] <= 0) return;
 
-    while (this.equipped.length < this.getSlotCount()) this.equipped.push(null);
+    while (this.loadouts[this.activeLoadoutId].length < this.getSlotCount()) {
+      this.loadouts[this.activeLoadoutId].push(null);
+    }
 
-    const emptyIdx = this.equipped.findIndex(s => s === null);
+    const curLoadout = this.loadouts[this.activeLoadoutId];
+    const emptyIdx = curLoadout.findIndex(s => s === null);
     if (emptyIdx === -1) {
-      UI.toast('Loadout full! Click a bottom slot to unequip first.');
+      UI.toast('Current loadout full! Click a slot to unequip first.');
       return;
     }
 
     this.inventory[key]--;
     if (this.inventory[key] <= 0) delete this.inventory[key];
-    this.equipped[emptyIdx] = { petalId, rarityId, swappedAt: performance.now() };
+    curLoadout[emptyIdx] = { petalId, rarityId, swappedAt: performance.now() };
 
     if (window.Game) Game.rebuildActivePetals();
     UI.renderLoadout();
@@ -151,10 +171,10 @@ window.Progression = {
   },
 
   unequip(slotIndex) {
-    const item = this.equipped[slotIndex];
+    const curLoadout = this.loadouts[this.activeLoadoutId];
+    const item = curLoadout[slotIndex];
     if (!item) return;
 
-    // Enforce minimum swap cooldown rule unless removed by Legendary+ reload talent
     const minSwap = this.getMinSwapCooldown();
     if (item.swappedAt && (performance.now() - item.swappedAt) / 1000 < minSwap) {
       UI.toast(`Swap cooldown active! Wait ${minSwap}s.`);
@@ -162,7 +182,7 @@ window.Progression = {
     }
 
     this.addPetal(item.petalId, item.rarityId, 1);
-    this.equipped[slotIndex] = null;
+    curLoadout[slotIndex] = null;
 
     if (window.Game) Game.rebuildActivePetals();
     UI.renderLoadout();
@@ -181,13 +201,11 @@ window.Progression = {
 
     if (Math.random() < rar.craftChance) {
       this.addPetal(petalId, rarityId + 1, 1);
-      DebugLog.log('CRAFT', `SUCCESS: 5x ${PetalDB[petalId].name} (${rar.name}) -> ${GameConfig.RARITIES[rarityId + 1].name}`);
       if (!silent) UI.toast(`Crafted ${GameConfig.RARITIES[rarityId + 1].name} ${PetalDB[petalId].name}!`);
       return true;
     } else {
       const refunded = Math.floor(Math.random() * 4) + 1;
       this.addPetal(petalId, rarityId, refunded);
-      DebugLog.log('CRAFT', `FAILED: ${PetalDB[petalId].name} (${rar.name}), ${5 - refunded} destroyed`);
       if (!silent) UI.toast(`Craft failed! ${5 - refunded} petals destroyed.`);
       return false;
     }
@@ -219,7 +237,9 @@ window.Progression = {
     t.tier++;
 
     if (key === 'loadout') {
-      while (this.equipped.length < this.getSlotCount()) this.equipped.push(null);
+      [1, 2].forEach(id => {
+        while (this.loadouts[id].length < this.getSlotCount()) this.loadouts[id].push(null);
+      });
       UI.renderLoadout();
     }
     if (window.Game) {
@@ -227,8 +247,6 @@ window.Progression = {
       Game.rebuildActivePetals();
     }
 
-    const tierName = GameConfig.RARITIES[t.tier - 1]?.name || `Tier ${t.tier}`;
-    DebugLog.log('TALENT', `Upgraded ${t.name} to ${tierName} (Cost: ${cost} TP)`);
     UI.renderTalents();
     UI.updateHUD();
   }
