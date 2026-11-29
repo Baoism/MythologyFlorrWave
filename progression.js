@@ -4,14 +4,13 @@ window.Progression = {
   xpNext: 60,
   talentPoints: 0,
 
-  // Tiered Talents with cumulative TP scaling
   talents: {
     health: {
       name: 'Health',
       desc: 'Increases base Flower Health (+25% Common up to +1,060% Eternal)',
       tier: 0,
       maxTier: 9,
-      costs: [1, 2, 4, 7, 11, 16, 22, 27, 32], // Cumulative = 122 TP
+      costs: [1, 2, 4, 7, 11, 16, 22, 27, 32],
       bonuses: [0.25, 0.65, 1.25, 2.10, 3.30, 4.80, 6.60, 8.50, 10.60]
     },
     petalHealth: {
@@ -19,8 +18,17 @@ window.Progression = {
       desc: 'Scales petal durability from 115% Common up to 404.56% Eternal',
       tier: 0,
       maxTier: 9,
-      costs: [1, 2, 3, 5, 8, 12, 16, 20, 23], // Cumulative = 90 TP
+      costs: [1, 2, 3, 5, 8, 12, 16, 20, 23],
       mults: [1.15, 1.32, 1.52, 1.75, 2.01, 2.31, 2.66, 3.06, 4.0456]
+    },
+    reload: {
+      name: 'Reload',
+      desc: 'Decreases petal reload times up to 81.19% and removes swap delay',
+      tier: 0,
+      maxTier: 9,
+      costs: [2, 6, 10, 12, 16, 20, 24, 28, 32], // 150 TP total
+      reductions: [0.10, 0.19, 0.271, 0.3439, 0.4751, 0.5801, 0.6641, 0.7313, 0.8119],
+      swapFloors: [2.0, 1.5, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0]
     },
     loadout: {
       name: 'Loadout',
@@ -76,6 +84,18 @@ window.Progression = {
     return t.tier > 0 ? t.mults[t.tier - 1] : 1.0;
   },
 
+  getReloadMultiplier() {
+    const t = this.talents.reload;
+    if (t.tier === 0) return 1.0;
+    return 1.0 - t.reductions[t.tier - 1];
+  },
+
+  getMinSwapCooldown() {
+    const t = this.talents.reload;
+    if (t.tier === 0) return 2.5;
+    return t.swapFloors[t.tier - 1];
+  },
+
   resetRunCollection() {
     this.runCollected = {};
   },
@@ -93,10 +113,8 @@ window.Progression = {
     while (this.xp >= this.xpNext) {
       this.xp -= this.xpNext;
       this.level++;
-      // Grants 1-3 TP depending on milestone level
       const tpGain = this.level % 5 === 0 ? 2 : 1;
       this.talentPoints += tpGain;
-      // Exponential XP cost curve
       this.xpNext = Math.round(this.xpNext * 1.48);
       if (window.Game) Game.recalcPlayerStats();
       DebugLog.log('LEVEL', `Reached Level ${this.level}! +${tpGain} TP`);
@@ -125,7 +143,7 @@ window.Progression = {
 
     this.inventory[key]--;
     if (this.inventory[key] <= 0) delete this.inventory[key];
-    this.equipped[emptyIdx] = { petalId, rarityId };
+    this.equipped[emptyIdx] = { petalId, rarityId, swappedAt: performance.now() };
 
     if (window.Game) Game.rebuildActivePetals();
     UI.renderLoadout();
@@ -135,6 +153,14 @@ window.Progression = {
   unequip(slotIndex) {
     const item = this.equipped[slotIndex];
     if (!item) return;
+
+    // Enforce minimum swap cooldown rule unless removed by Legendary+ reload talent
+    const minSwap = this.getMinSwapCooldown();
+    if (item.swappedAt && (performance.now() - item.swappedAt) / 1000 < minSwap) {
+      UI.toast(`Swap cooldown active! Wait ${minSwap}s.`);
+      return;
+    }
+
     this.addPetal(item.petalId, item.rarityId, 1);
     this.equipped[slotIndex] = null;
 
@@ -159,7 +185,6 @@ window.Progression = {
       if (!silent) UI.toast(`Crafted ${GameConfig.RARITIES[rarityId + 1].name} ${PetalDB[petalId].name}!`);
       return true;
     } else {
-      // Destroys 1-4 petals on failure (refunds 1-4)
       const refunded = Math.floor(Math.random() * 4) + 1;
       this.addPetal(petalId, rarityId, refunded);
       DebugLog.log('CRAFT', `FAILED: ${PetalDB[petalId].name} (${rar.name}), ${5 - refunded} destroyed`);
