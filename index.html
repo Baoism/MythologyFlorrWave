@@ -9,18 +9,25 @@
     body { background: #26a65b; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
     canvas { display: block; width: 100vw; height: 100vh; }
 
-    /* Classic Florr.io Start Screen */
-    #start-screen { position: fixed; inset: 0; background: #26a65b; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity 0.3s ease; }
+    /* Classic Florr.io Start Screen matching reference layout */
+    #start-screen { position: fixed; inset: 0; background: #26a65b; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; transition: opacity 0.3s ease; }
     #start-screen.hidden { opacity: 0; pointer-events: none; }
     
-    .florr-logo { font-size: 42px; font-weight: 900; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
-    .start-inputs-row { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+    .florr-logo { font-size: 46px; font-weight: 900; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+    .start-inputs-row { display: flex; gap: 10px; align-items: center; }
     .flower-name-input { background: #fff; color: #222; border: 2px solid #333; padding: 6px 14px; border-radius: 4px; font-weight: 700; font-size: 15px; outline: none; width: 180px; text-align: center; }
-    .ready-btn { background: #2ed573; color: #fff; font-size: 15px; font-weight: 800; border: 2px solid #218c53; padding: 6px 20px; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+    .ready-btn { background: #2ed573; color: #fff; font-size: 15px; font-weight: 800; border: 2px solid #218c53; padding: 6px 22px; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
     .ready-btn:hover { background: #7bed9f; }
 
-    .start-menu-boxes { display: flex; gap: 14px; align-items: center; }
-    .start-menu-box { background: rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.2); padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
+    /* Biome / Region selector */
+    .biomes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 520px; width: 90vw; margin-top: 4px; }
+    .biome-card { background: rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.2); padding: 8px; border-radius: 8px; text-align: center; cursor: pointer; transition: transform 0.1s, border-color 0.15s; }
+    .biome-card:hover { transform: translateY(-2px); border-color: #2ed573; }
+    .biome-card.selected { border-color: #2ed573; background: rgba(46,213,115,0.25); }
+    .biome-title { font-size: 13px; font-weight: 800; color: #fff; }
+
+    .start-menu-boxes { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
+    .start-menu-box { background: rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.2); padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
     .start-menu-box:hover { background: rgba(0,0,0,0.35); }
 
     /* Top HUD */
@@ -40,7 +47,7 @@
 
     /* Dual Loadout Bars (Bottom) */
     #loadout-container { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 10; }
-    .loadout-row { display: flex; gap: 8px; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.12); align-items: center; justify-content: center; }
+    .loadout-row { display: flex; gap: 8px; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.12); align-items: center; justify-content: center; cursor: pointer; }
     .loadout-row.active-row { border-color: #2ed573; box-shadow: 0 0 10px rgba(46,213,115,0.4); }
     .slot { width: 48px; height: 48px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 2px solid #555; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 10px; font-weight: 700; text-shadow: 0 1px 2px #000; }
     .slot:hover { filter: brightness(1.15); }
@@ -99,13 +106,24 @@
 <body>
   <canvas id="gameCanvas"></canvas>
 
-  <!-- Classic Florr.io Start Screen -->
+  <!-- Classic Florr.io Start Screen with Biomes & Loadouts -->
   <div id="start-screen">
     <div class="florr-logo">florr.io</div>
     <div class="start-inputs-row">
       <input type="text" id="flower-name-input" class="flower-name-input" value="Mnesia" />
       <button class="ready-btn" onclick="startGame()">Ready</button>
     </div>
+
+    <!-- Biome Selector -->
+    <div class="biomes-grid">
+      <div class="biome-card selected" onclick="setBiome(this, 'Midgard')"><div class="biome-title">Midgard</div></div>
+      <div class="biome-card" onclick="setBiome(this, 'Atlantis')"><div class="biome-title">Atlantis</div></div>
+      <div class="biome-card" onclick="setBiome(this, 'Muspelheim')"><div class="biome-title">Muspelheim</div></div>
+      <div class="biome-card" onclick="setBiome(this, 'The Seven Heavens')"><div class="biome-title">The Seven Heavens</div></div>
+      <div class="biome-card" onclick="setBiome(this, 'The Duat')"><div class="biome-title">The Duat</div></div>
+      <div class="biome-card" onclick="setBiome(this, 'Niflheim')"><div class="biome-title">Niflheim</div></div>
+    </div>
+
     <div class="start-menu-boxes">
       <div class="start-menu-box" onclick="UI.openModal('inv-modal')">Inventory [Z]</div>
       <div class="start-menu-box" onclick="UI.openModal('talent-modal')">Talents [X]</div>
@@ -227,10 +245,17 @@
   </div>
 
   <script>
+    let selectedBiome = 'Midgard';
+    function setBiome(el, name) {
+      document.querySelectorAll('.biome-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedBiome = name;
+    }
+
     function startGame() {
       const flowerName = document.getElementById('flower-name-input').value.trim() || 'Mnesia';
       document.getElementById('start-screen').classList.add('hidden');
-      UI.toast(`Ready! Entering game as ${flowerName}`);
+      UI.toast(`Entering ${selectedBiome} as ${flowerName}`);
     }
   </script>
 
