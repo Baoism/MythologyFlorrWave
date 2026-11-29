@@ -3,15 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Florr Waveroom</title>
+  <title>florr.io</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body { background: #1a1d24; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
+    body { background: #26a65b; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
     canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* Classic Florr.io Start Screen */
+    #start-screen { position: fixed; inset: 0; background: #26a65b; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity 0.3s ease; }
+    #start-screen.hidden { opacity: 0; pointer-events: none; }
+    
+    .florr-logo { font-size: 42px; font-weight: 900; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+    .start-inputs-row { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+    .flower-name-input { background: #fff; color: #222; border: 2px solid #333; padding: 6px 14px; border-radius: 4px; font-weight: 700; font-size: 15px; outline: none; width: 180px; text-align: center; }
+    .ready-btn { background: #2ed573; color: #fff; font-size: 15px; font-weight: 800; border: 2px solid #218c53; padding: 6px 20px; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+    .ready-btn:hover { background: #7bed9f; }
+
+    .start-menu-boxes { display: flex; gap: 14px; align-items: center; }
+    .start-menu-box { background: rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.2); padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
+    .start-menu-box:hover { background: rgba(0,0,0,0.35); }
 
     /* Top HUD */
     #hud-top { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; align-items: center; background: rgba(0,0,0,0.65); padding: 8px 20px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.15); pointer-events: none; z-index: 10; }
-    .hud-pill { font-weight: 700; font-size: 15px; }
+    .hud-pill { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    .mob-counter-sprite { width: 14px; height: 14px; background: #ff4757; border-radius: 50%; display: inline-block; border: 1px solid #fff; }
+    
     #xp-container { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
     #xp-bar-wrap { width: 140px; height: 12px; background: #2d323e; border-radius: 6px; overflow: hidden; border: 1px solid #444; }
     #xp-bar-fill { width: 0%; height: 100%; background: #4cd137; transition: width 0.2s; }
@@ -22,11 +38,13 @@
     .side-btn:hover { background: #3b4252; transform: scale(1.04); }
     .badge { background: #e84118; color: #fff; padding: 2px 6px; border-radius: 10px; font-size: 11px; margin-left: 6px; display: none; }
 
-    /* Equipped Loadout Bar (Bottom) */
-    #loadout-bar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; background: rgba(0,0,0,0.6); padding: 10px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.12); z-index: 10; }
-    .slot { width: 54px; height: 54px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 2px solid #555; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+    /* Dual Loadout Bars (Bottom) */
+    #loadout-container { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 10; }
+    .loadout-row { display: flex; gap: 8px; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.12); align-items: center; justify-content: center; }
+    .loadout-row.active-row { border-color: #2ed573; box-shadow: 0 0 10px rgba(46,213,115,0.4); }
+    .slot { width: 48px; height: 48px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 2px solid #555; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 10px; font-weight: 700; text-shadow: 0 1px 2px #000; }
     .slot:hover { filter: brightness(1.15); }
-    .slot-dot { width: 18px; height: 18px; border-radius: 50%; margin-bottom: 3px; border: 2px solid rgba(0,0,0,0.4); }
+    .slot-dot { width: 14px; height: 14px; border-radius: 50%; margin-bottom: 2px; border: 2px solid rgba(0,0,0,0.4); }
 
     /* Tooltip */
     #tooltip { position: fixed; display: none; background: rgba(20,22,28,0.95); border: 2px solid #555; padding: 10px; border-radius: 8px; z-index: 100; pointer-events: none; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
@@ -55,7 +73,7 @@
     .btn-craft { background: #fbc531; color: #111; }
     .btn-craft:disabled { background: #555; color: #888; cursor: not-allowed; }
 
-    /* Gallery Grid - Compact and Fixed */
+    /* Gallery Grid */
     .gallery-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
     .gallery-card { background: rgba(255,255,255,0.2); border: 2px solid rgba(0,0,0,0.2); border-radius: 5px; padding: 3px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 46px; overflow: hidden; }
     .gallery-card.locked { opacity: 0.35; filter: grayscale(1); }
@@ -81,9 +99,24 @@
 <body>
   <canvas id="gameCanvas"></canvas>
 
+  <!-- Classic Florr.io Start Screen -->
+  <div id="start-screen">
+    <div class="florr-logo">florr.io</div>
+    <div class="start-inputs-row">
+      <input type="text" id="flower-name-input" class="flower-name-input" value="Mnesia" />
+      <button class="ready-btn" onclick="startGame()">Ready</button>
+    </div>
+    <div class="start-menu-boxes">
+      <div class="start-menu-box" onclick="UI.openModal('inv-modal')">Inventory [Z]</div>
+      <div class="start-menu-box" onclick="UI.openModal('talent-modal')">Talents [X]</div>
+      <div class="start-menu-box" onclick="UI.openModal('craft-modal')">Crafting [C]</div>
+      <div class="start-menu-box" onclick="UI.openModal('gallery-modal')">Mob Gallery</div>
+    </div>
+  </div>
+
   <div id="hud-top">
     <div class="hud-pill" id="wave-label">Wave 1</div>
-    <div class="hud-pill" id="mobs-label">Mobs: 0</div>
+    <div class="hud-pill" id="mobs-label"><span class="mob-counter-sprite"></span> Mobs: 0</div>
     <div class="hud-pill" id="lvl-label">Lvl 1</div>
     <div id="xp-container">
       <span>Exp</span>
@@ -102,7 +135,12 @@
 
   <div id="toast"></div>
   <div id="tooltip"></div>
-  <div id="loadout-bar"></div>
+  
+  <!-- Dual Loadout Bars (Bottom) -->
+  <div id="loadout-container">
+    <div id="loadout-bar-1" class="loadout-row" onclick="Progression.switchLoadout(1)" title="Primary Loadout (Press R to Switch)"></div>
+    <div id="loadout-bar-2" class="loadout-row" onclick="Progression.switchLoadout(2)" title="Secondary Loadout (Press R to Switch)"></div>
+  </div>
 
   <!-- Inventory Modal -->
   <div id="inv-modal" class="modal">
@@ -113,7 +151,7 @@
       </div>
       <div class="modal-body">
         <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.2); padding:8px 12px; border-radius:8px;">
-          <span style="font-size:13px; font-weight:700;">Drag a petal to equip it</span>
+          <span style="font-size:13px; font-weight:700;">Click equip to add to active loadout</span>
           <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" checked /> Stack</label>
         </div>
         <div id="inv-grid" class="inv-grid"></div>
@@ -187,6 +225,14 @@
       </div>
     </div>
   </div>
+
+  <script>
+    function startGame() {
+      const flowerName = document.getElementById('flower-name-input').value.trim() || 'Mnesia';
+      document.getElementById('start-screen').classList.add('hidden');
+      UI.toast(`Ready! Entering game as ${flowerName}`);
+    }
+  </script>
 
   <script src="config.js"></script>
   <script src="petals.js"></script>
