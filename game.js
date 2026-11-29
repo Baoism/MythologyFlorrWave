@@ -2,6 +2,7 @@ window.UI = {
   toastTimer: null,
   toast(msg) {
     const el = document.getElementById('toast');
+    if (!el) return;
     el.textContent = msg;
     el.style.opacity = '1';
     clearTimeout(this.toastTimer);
@@ -10,12 +11,14 @@ window.UI = {
 
   openModal(id) {
     this.closeModals();
-    document.getElementById(id).classList.add('open');
+    const modal = document.getElementById(id);
+    if (modal) modal.classList.add('open');
     if (id === 'inv-modal' || id === 'craft-modal') this.renderInventory();
     if (id === 'talent-modal') this.renderTalents();
     if (id === 'gallery-modal') this.renderGallery();
     if (id === 'debug-modal') {
-      document.getElementById('debug-output').value = DebugLog.generateReport();
+      const dbg = document.getElementById('debug-output');
+      if (dbg && window.DebugLog) dbg.value = DebugLog.generateReport();
     }
   },
 
@@ -32,6 +35,7 @@ window.UI = {
 
   showTooltip(e, type, data1, data2) {
     const tip = document.getElementById('tooltip');
+    if (!tip) return;
     tip.style.display = 'block';
     
     let left = e.clientX + 14;
@@ -87,15 +91,23 @@ window.UI = {
 
   updateHUD() {
     if (!window.Game) return;
-    document.getElementById('wave-label').textContent = `Wave ${Game.wave}`;
-    document.getElementById('mobs-label').innerHTML = `<span class="mob-counter-sprite"></span> Mobs: ${Game.mobs.length}`;
-    document.getElementById('lvl-label').textContent = `Lvl ${Progression.level}`;
-    document.getElementById('xp-bar-fill').style.width = `${Math.min(100, (Progression.xp / Progression.xpNext) * 100)}%`;
-    document.getElementById('hp-label').textContent = `HP: ${GameConfig.formatNum(Game.player.hp)}/${GameConfig.formatNum(Game.player.maxHp)}`;
+    const waveEl = document.getElementById('wave-label');
+    const mobsEl = document.getElementById('mobs-label');
+    const lvlEl = document.getElementById('lvl-label');
+    const xpFill = document.getElementById('xp-bar-fill');
+    const hpEl = document.getElementById('hp-label');
+
+    if (waveEl) waveEl.textContent = `Wave ${Game.wave}`;
+    if (mobsEl) mobsEl.innerHTML = `<span class="mob-counter-sprite"></span> Mobs: ${Game.mobs.length}`;
+    if (lvlEl) lvlEl.textContent = `Lvl ${Progression.level}`;
+    if (xpFill) xpFill.style.width = `${Math.min(100, (Progression.xp / Progression.xpNext) * 100)}%`;
+    if (hpEl) hpEl.textContent = `HP: ${GameConfig.formatNum(Game.player.hp)}/${GameConfig.formatNum(Game.player.maxHp)}`;
 
     const badge = document.getElementById('tp-badge');
-    badge.style.display = Progression.talentPoints > 0 ? 'inline-block' : 'none';
-    badge.textContent = Progression.talentPoints;
+    if (badge) {
+      badge.style.display = Progression.talentPoints > 0 ? 'inline-block' : 'none';
+      badge.textContent = Progression.talentPoints;
+    }
   },
 
   renderLoadout() {
@@ -104,14 +116,22 @@ window.UI = {
       const bar = document.getElementById(barId);
       if (!bar) return;
       bar.innerHTML = '';
+      
+      const rowParent = bar.parentElement;
+      if (rowParent) {
+        if (Progression.activeLoadoutId === lId) rowParent.classList.add('active-row');
+        else rowParent.classList.remove('active-row');
+      }
+
       const count = Progression.getSlotCount();
       const loadoutItems = Progression.loadouts[lId];
 
       for (let i = 0; i < count; i++) {
         const item = loadoutItems[i];
         const div = document.createElement('div');
-        div.className = `slot ${Progression.activeLoadoutId === lId ? 'active-loadout-slot' : ''}`;
-        div.onclick = () => {
+        div.className = 'slot';
+        div.onclick = (e) => {
+          e.stopPropagation();
           if (Progression.activeLoadoutId !== lId) Progression.switchLoadout(lId);
           else Progression.unequip(i);
         };
@@ -199,15 +219,16 @@ window.UI = {
   },
 
   renderTalents() {
-    document.getElementById('tp-count').textContent = Progression.talentPoints;
+    const tpCount = document.getElementById('tp-count');
+    if (tpCount) tpCount.textContent = Progression.talentPoints;
     const list = document.getElementById('talent-list');
+    if (!list) return;
     list.innerHTML = '';
+    
     Object.entries(Progression.talents).forEach(([key, t]) => {
       const isMax = t.tier >= t.maxTier;
       const nextCost = isMax ? 0 : t.costs[t.tier];
       const curRar = t.tier > 0 ? GameConfig.RARITIES[t.tier - 1] : null;
-      const nextRar = !isMax ? GameConfig.RARITIES[t.tier] : null;
-
       let statPreview = `Tier: ${curRar ? curRar.name : 'Unranked'} (${t.tier}/${t.maxTier})`;
 
       const row = document.createElement('div');
@@ -228,6 +249,7 @@ window.UI = {
 
   renderGallery() {
     const grid = document.getElementById('gallery-grid');
+    if (!grid) return;
     grid.innerHTML = '';
     
     Object.keys(MobDB).forEach(mKey => {
@@ -276,34 +298,37 @@ window.UI = {
 
   showDeathSummary() {
     const grid = document.getElementById('collected-run-grid');
-    grid.innerHTML = '';
-    const keys = Object.keys(Progression.runCollected);
+    if (grid) {
+      grid.innerHTML = '';
+      const keys = Object.keys(Progression.runCollected);
 
-    if (keys.length === 0) {
-      grid.innerHTML = '<p style="color:#888; grid-column:1/-1; text-align:center;">No petals collected this run.</p>';
-    } else {
-      keys.forEach(key => {
-        const count = Progression.runCollected[key];
-        const [petalId, rarityStr] = key.split('_');
-        const stats = PetalHelper.getStats(petalId, Number(rarityStr));
-        const card = document.createElement('div');
-        card.className = 'inv-card';
-        card.style.borderColor = stats.rarity.color;
-        card.innerHTML = `
-          <div class="slot-dot" style="background:${stats.color}"></div>
-          <strong style="color:${stats.rarity.color}; font-size:11px;">${stats.name}</strong>
-          <span style="font-size:10px; color:#fff;">x${count}</span>
-          <span style="font-size:9px; color:#bbb">${stats.rarity.name}</span>
-        `;
-        grid.appendChild(card);
-      });
+      if (keys.length === 0) {
+        grid.innerHTML = '<p style="color:#888; grid-column:1/-1; text-align:center;">No petals collected this run.</p>';
+      } else {
+        keys.forEach(key => {
+          const count = Progression.runCollected[key];
+          const [petalId, rarityStr] = key.split('_');
+          const stats = PetalHelper.getStats(petalId, Number(rarityStr));
+          const card = document.createElement('div');
+          card.className = 'inv-card';
+          card.style.borderColor = stats.rarity.color;
+          card.innerHTML = `
+            <div class="slot-dot" style="background:${stats.color}"></div>
+            <strong style="color:${stats.rarity.color}; font-size:11px;">${stats.name}</strong>
+            <span style="font-size:10px; color:#fff;">x${count}</span>
+            <span style="font-size:9px; color:#bbb">${stats.rarity.name}</span>
+          `;
+          grid.appendChild(card);
+        });
+      }
     }
-    document.getElementById('death-modal').classList.add('open');
+    const deathModal = document.getElementById('death-modal');
+    if (deathModal) deathModal.classList.add('open');
   }
 };
 
 window.Game = {
-  canvas: document.getElementById('gameCanvas'),
+  canvas: null,
   ctx: null,
   wave: 1,
   waveCooldown: 0,
@@ -331,6 +356,8 @@ window.Game = {
   },
 
   init() {
+    this.canvas = document.getElementById('gameCanvas');
+    if (!this.canvas) return;
     this.ctx = this.canvas.getContext('2d');
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -374,6 +401,7 @@ window.Game = {
   },
 
   resize() {
+    if (!this.canvas) return;
     this.canvas.width = window.innerWidth;
     this.canvas.height = window.innerHeight;
   },
@@ -420,7 +448,8 @@ window.Game = {
   },
 
   respawn() {
-    document.getElementById('death-modal').classList.remove('open');
+    const deathModal = document.getElementById('death-modal');
+    if (deathModal) deathModal.classList.remove('open');
     Progression.resetRunCollection();
     this.player.hp = this.player.maxHp;
     this.player.x = 0;
@@ -432,7 +461,6 @@ window.Game = {
   loop(now) {
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
-    if (dt > 0) DebugLog.fps = DebugLog.fps * 0.9 + (1 / dt) * 0.1;
 
     this.update(dt);
     this.render();
@@ -703,7 +731,7 @@ window.Game = {
         ctx.beginPath();
         ctx.moveTo(0, -r * 1.2);
         ctx.quadraticCurveTo(r * 1.2, 0, 0, r * 1.2);
-        ctx.quadraticCurveTo(-r * 1.2, 0, 0, -r * 1.2);
+        ctx.quadraticCurveTo(-r * 1.2, 0, 0, 0, -r * 1.2);
         break;
       case 'cluster':
         for (let i = 0; i < 3; i++) {
@@ -780,6 +808,7 @@ window.Game = {
 
   render() {
     const { ctx, canvas } = this;
+    if (!ctx || !canvas) return;
     ctx.fillStyle = '#1e824c';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
