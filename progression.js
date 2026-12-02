@@ -59,7 +59,7 @@ window.Progression = {
     'stinger_0': 2
   },
 
-  activeLoadoutId: 1, // 1 = Primary, 2 = Secondary
+  // Loadout 1 is always the Active Primary Row; Loadout 2 is the Secondary Row
   loadouts: {
     1: [
       { petalId: 'basic', rarityId: 0 },
@@ -74,7 +74,7 @@ window.Progression = {
   },
 
   get equipped() {
-    return this.loadouts[this.activeLoadoutId];
+    return this.loadouts[1];
   },
 
   runCollected: {},
@@ -106,12 +106,93 @@ window.Progression = {
     return t.swapFloors[t.tier - 1];
   },
 
-  switchLoadout(id) {
-    if (id !== 1 && id !== 2) return;
-    this.activeLoadoutId = id;
-    if (window.Game) Game.rebuildActivePetals();
+  // Swaps the entire Primary and Secondary loadouts and forces petals to reload
+  swapLoadouts() {
+    const minSwap = this.getMinSwapCooldown();
+    const now = performance.now();
+    for (let i = 0; i < this.getSlotCount(); i++) {
+      const p1 = this.loadouts[1][i];
+      if (p1 && p1.swappedAt && (now - p1.swappedAt) / 1000 < minSwap) {
+        UI.toast(`Swap cooldown active! Wait ${minSwap}s.`);
+        return;
+      }
+    }
+
+    const temp = this.loadouts[1];
+    this.loadouts[1] = this.loadouts[2];
+    this.loadouts[2] = temp;
+
+    this.loadouts[1].forEach(item => {
+      if (item) item.swappedAt = now;
+    });
+
+    // Rebuild active petals with forceReload = true so swapped-in petals must reload first
+    if (window.Game) Game.rebuildActivePetals(true);
     UI.renderLoadout();
-    UI.toast(`Switched to Loadout ${id}`);
+    UI.toast('Swapped Loadouts! Reloading petals...');
+  },
+
+  // Equip directly into a specific loadout (1 or 2) and slot index (via drag-and-drop)
+  equipToSlot(loadoutId, slotIndex, petalId, rarityId) {
+    const key = `${petalId}_${rarityId}`;
+    if (!this.inventory[key] || this.inventory[key] <= 0) return;
+
+    const targetLoadout = this.loadouts[loadoutId];
+    while (targetLoadout.length < this.getSlotCount()) {
+      targetLoadout.push(null);
+    }
+
+    const existing = targetLoadout[slotIndex];
+    if (existing) {
+      const minSwap = this.getMinSwapCooldown();
+      if (loadoutId === 1 && existing.swappedAt && (performance.now() - existing.swappedAt) / 1000 < minSwap) {
+        UI.toast(`Slot on swap cooldown (${minSwap}s)!`);
+        return;
+      }
+      this.addPetal(existing.petalId, existing.rarityId, 1);
+    }
+
+    this.inventory[key]--;
+    if (this.inventory[key] <= 0) delete this.inventory[key];
+
+    targetLoadout[slotIndex] = { petalId, rarityId, swappedAt: performance.now() };
+
+    if (loadoutId === 1 && window.Game) {
+      Game.rebuildActivePetals(false, slotIndex);
+    }
+    UI.renderLoadout();
+    UI.renderInventory();
+  },
+
+  // Swap or move between two existing loadout slots
+  moveSlot(fromLoadoutId, fromIdx, toLoadoutId, toIdx) {
+    if (fromLoadoutId === toLoadoutId && fromIdx === toIdx) return;
+
+    const lFrom = this.loadouts[fromLoadoutId];
+    const lTo = this.loadouts[toLoadoutId];
+    const itemFrom = lFrom[fromIdx];
+    const itemTo = lTo[toIdx];
+    if (!itemFrom) return;
+
+    const minSwap = this.getMinSwapCooldown();
+    const now = performance.now();
+
+    if ((fromLoadoutId === 1 && itemFrom.swappedAt && (now - itemFrom.swappedAt) / 1000 < minSwap) ||
+        (toLoadoutId === 1 && itemTo && itemTo.swappedAt && (now - itemTo.swappedAt) / 1000 < minSwap)) {
+      UI.toast(`Swap cooldown active! Wait ${minSwap}s.`);
+      return;
+    }
+
+    lTo[toIdx] = itemFrom;
+    lFrom[fromIdx] = itemTo || null;
+
+    if (toLoadoutId === 1 && lTo[toIdx]) lTo[toIdx].swappedAt = now;
+    if (fromLoadoutId === 1 && lFrom[fromIdx]) lFrom[fromIdx].swappedAt = now;
+
+    if ((fromLoadoutId === 1 || toLoadoutId === 1) && window.Game) {
+      Game.rebuildActivePetals(false, toLoadoutId === 1 ? toIdx : fromIdx);
+    }
+    UI.renderLoadout();
   },
 
   resetRunCollection() {
@@ -146,45 +227,39 @@ window.Progression = {
     this.runCollected[key] = (this.runCollected[key] || 0) + count;
   },
 
+  // Quick-equip into first empty slot of Primary Loadout (Shift+Click)
   equip(petalId, rarityId) {
     const key = `${petalId}_${rarityId}`;
     if (!this.inventory[key] || this.inventory[key] <= 0) return;
 
-    while (this.loadouts[this.activeLoadoutId].length < this.getSlotCount()) {
-      this.loadouts[this.activeLoadoutId].push(null);
+    while (this.loadouts[1].length < this.getSlotCount()) {
+      this.loadouts[1].push(null);
     }
 
-    const curLoadout = this.loadouts[this.activeLoadoutId];
-    const emptyIdx = curLoadout.findIndex(s => s === null);
+    const emptyIdx = this.loadouts[1].findIndex(s => s === null);
     if (emptyIdx === -1) {
-      UI.toast('Current loadout full! Click a slot to unequip first.');
+      UI.toast('Active loadout full! Drag onto a slot to replace.');
       return;
     }
 
-    this.inventory[key]--;
-    if (this.inventory[key] <= 0) delete this.inventory[key];
-    curLoadout[emptyIdx] = { petalId, rarityId, swappedAt: performance.now() };
-
-    if (window.Game) Game.rebuildActivePetals();
-    UI.renderLoadout();
-    UI.renderInventory();
+    this.equipToSlot(1, emptyIdx, petalId, rarityId);
   },
 
-  unequip(slotIndex) {
-    const curLoadout = this.loadouts[this.activeLoadoutId];
-    const item = curLoadout[slotIndex];
+  unequip(slotIndex, loadoutId = 1) {
+    const targetLoadout = this.loadouts[loadoutId];
+    const item = targetLoadout[slotIndex];
     if (!item) return;
 
     const minSwap = this.getMinSwapCooldown();
-    if (item.swappedAt && (performance.now() - item.swappedAt) / 1000 < minSwap) {
+    if (loadoutId === 1 && item.swappedAt && (performance.now() - item.swappedAt) / 1000 < minSwap) {
       UI.toast(`Swap cooldown active! Wait ${minSwap}s.`);
       return;
     }
 
     this.addPetal(item.petalId, item.rarityId, 1);
-    curLoadout[slotIndex] = null;
+    targetLoadout[slotIndex] = null;
 
-    if (window.Game) Game.rebuildActivePetals();
+    if (loadoutId === 1 && window.Game) Game.rebuildActivePetals();
     UI.renderLoadout();
     UI.renderInventory();
   },
