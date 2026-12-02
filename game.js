@@ -1,5 +1,7 @@
 window.UI = {
   toastTimer: null,
+  dragData: null,
+
   toast(msg) {
     const el = document.getElementById('toast');
     if (!el) return;
@@ -116,12 +118,6 @@ window.UI = {
       const bar = document.getElementById(barId);
       if (!bar) return;
       bar.innerHTML = '';
-      
-      const rowParent = bar.parentElement;
-      if (rowParent) {
-        if (Progression.activeLoadoutId === lId) rowParent.classList.add('active-row');
-        else rowParent.classList.remove('active-row');
-      }
 
       const count = Progression.getSlotCount();
       const loadoutItems = Progression.loadouts[lId];
@@ -130,19 +126,53 @@ window.UI = {
         const item = loadoutItems[i];
         const div = document.createElement('div');
         div.className = 'slot';
+
+        // Drag-and-Drop target handlers
+        div.ondragover = (e) => {
+          e.preventDefault();
+          div.classList.add('drag-over');
+        };
+        div.ondragleave = () => {
+          div.classList.remove('drag-over');
+        };
+        div.ondrop = (e) => {
+          e.preventDefault();
+          div.classList.remove('drag-over');
+          if (!this.dragData) return;
+
+          if (this.dragData.source === 'inv') {
+            Progression.equipToSlot(lId, i, this.dragData.petalId, this.dragData.rarityId);
+          } else if (this.dragData.source === 'slot') {
+            Progression.moveSlot(this.dragData.loadoutId, this.dragData.slotIdx, lId, i);
+          }
+          this.dragData = null;
+        };
+
+        // Click to unequip
         div.onclick = (e) => {
           e.stopPropagation();
-          if (Progression.activeLoadoutId !== lId) Progression.switchLoadout(lId);
-          else Progression.unequip(i);
+          Progression.unequip(i, lId);
         };
+
         if (item) {
           const stats = PetalHelper.getStats(item.petalId, item.rarityId);
           div.style.borderColor = stats.rarity.color;
+          div.draggable = true;
+          div.ondragstart = () => {
+            this.dragData = { source: 'slot', loadoutId: lId, slotIdx: i };
+            this.hideTooltip();
+          };
+          div.ondragend = () => {
+            this.dragData = null;
+          };
           div.onmouseenter = (e) => this.showTooltip(e, 'petal', item.petalId, item.rarityId);
           div.onmouseleave = () => this.hideTooltip();
-          div.innerHTML = `<div class="slot-dot" style="background:${stats.color}"></div><span>${stats.name}</span>`;
+
+          const keyLabel = lId === 1 ? `<span class="slot-key">${(i + 1) % 10}</span>` : '';
+          div.innerHTML = `${keyLabel}<div class="slot-dot" style="background:${stats.color}"></div><span>${stats.name}</span>`;
         } else {
-          div.innerHTML = `<span style="color:#666">Empty</span>`;
+          const keyLabel = lId === 1 ? `<span class="slot-key">${(i + 1) % 10}</span>` : '';
+          div.innerHTML = `${keyLabel}<span style="color:#666">Empty</span>`;
         }
         bar.appendChild(div);
       }
@@ -172,14 +202,32 @@ window.UI = {
           const card = document.createElement('div');
           card.className = 'inv-card';
           card.style.borderColor = stats.rarity.color;
+          card.draggable = true;
+
+          card.ondragstart = () => {
+            this.dragData = { source: 'inv', petalId, rarityId };
+            this.hideTooltip();
+          };
+          card.ondragend = () => {
+            this.dragData = null;
+          };
+
+          // Shift+Click quick-equip
+          card.onclick = (e) => {
+            if (e.shiftKey) {
+              Progression.equip(petalId, rarityId);
+            } else {
+              UI.toast('Drag onto a loadout slot, or Shift+Click to quick-equip.');
+            }
+          };
+
           card.onmouseenter = (e) => this.showTooltip(e, 'petal', petalId, rarityId);
           card.onmouseleave = () => this.hideTooltip();
 
           card.innerHTML = `
             <div class="slot-dot" style="background:${stats.color}"></div>
-            <strong style="color:${stats.rarity.color}">${stats.name} x${count}</strong>
-            <span style="font-size:10px; color:#ddd">${stats.rarity.name}</span>
-            <button class="btn-equip" onclick="Progression.equip('${petalId}', ${rarityId}); UI.renderInventory(); UI.renderLoadout();">Equip</button>
+            <strong style="color:${stats.rarity.color}; font-size:11px;">${stats.name} x${count}</strong>
+            <span style="font-size:9px; color:#ddd">${stats.rarity.name}</span>
           `;
           invGrid.appendChild(card);
         });
@@ -206,10 +254,10 @@ window.UI = {
 
           card.innerHTML = `
             <div class="slot-dot" style="background:${stats.color}"></div>
-            <strong style="color:${stats.rarity.color}">${stats.name} x${count}</strong>
-            <span style="font-size:10px; color:#ddd">${stats.rarity.name}</span>
+            <strong style="color:${stats.rarity.color}; font-size:11px;">${stats.name} x${count}</strong>
+            <span style="font-size:9px; color:#ddd">${stats.rarity.name}</span>
             <button class="btn-craft" ${count < 5 || rarityId >= maxTier ? 'disabled' : ''} onclick="Progression.craft('${petalId}', ${rarityId}); UI.renderInventory();">
-              ${rarityId >= maxTier ? 'Max Tier' : `Craft (${(stats.rarity.craftChance * 100).toFixed(1)}%)`}
+              ${rarityId >= maxTier ? 'Max' : `${(stats.rarity.craftChance * 100).toFixed(0)}%`}
             </button>
           `;
           craftGrid.appendChild(card);
@@ -235,12 +283,12 @@ window.UI = {
       row.className = 'talent-row';
       row.innerHTML = `
         <div>
-          <strong>${t.name}</strong> <span style="color:${curRar ? curRar.color : '#555'}">[${curRar ? curRar.name : 'Locked'}]</span>
-          <div style="font-size:12px; color:#ddd">${t.desc}</div>
-          <div style="font-size:11px; font-weight:700; color:#74b9ff; margin-top:2px;">${statPreview}</div>
+          <strong style="font-size:13px;">${t.name}</strong> <span style="font-size:11px; color:${curRar ? curRar.color : '#555'}">[${curRar ? curRar.name : 'Locked'}]</span>
+          <div style="font-size:11px; color:#333">${t.desc}</div>
+          <div style="font-size:10px; font-weight:700; color:#0c2461; margin-top:2px;">${statPreview}</div>
         </div>
         <button class="talent-btn" ${Progression.talentPoints < nextCost || isMax ? 'disabled' : ''} onclick="Progression.upgradeTalent('${key}')">
-          ${isMax ? 'MAXED' : `Upgrade (${nextCost} TP)`}
+          ${isMax ? 'MAX' : `${nextCost} TP`}
         </button>
       `;
       list.appendChild(row);
@@ -283,7 +331,7 @@ window.UI = {
         const label = document.createElement('span');
         label.style.fontSize = '7px';
         label.style.fontWeight = '700';
-        label.style.color = unlocked ? '#fff' : '#888';
+        label.style.color = unlocked ? '#111' : '#666';
         label.style.overflow = 'hidden';
         label.style.textOverflow = 'ellipsis';
         label.style.whiteSpace = 'nowrap';
@@ -365,16 +413,23 @@ window.Game = {
     window.addEventListener('resize', () => this.resize());
 
     window.addEventListener('keydown', e => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       this.input.keys[e.code] = true;
       if (e.code === 'KeyZ') UI.openModal('inv-modal');
       if (e.code === 'KeyX') UI.openModal('talent-modal');
       if (e.code === 'KeyC') UI.openModal('craft-modal');
-      if (e.code === 'KeyR') {
-        const nextId = Progression.activeLoadoutId === 1 ? 2 : 1;
-        Progression.switchLoadout(nextId);
-      }
+      if (e.code === 'KeyR') Progression.swapLoadouts();
       if (e.code === 'Backquote') UI.openModal('debug-modal');
       if (e.code === 'Escape') UI.closeModals();
+
+      // Number keys 1-9, 0 swap individual slots between Primary and Secondary loadouts
+      if (e.code.startsWith('Digit')) {
+        const num = Number(e.code.replace('Digit', ''));
+        const slotIdx = num === 0 ? 9 : num - 1;
+        if (slotIdx < Progression.getSlotCount()) {
+          Progression.moveSlot(1, slotIdx, 2, slotIdx);
+        }
+      }
     });
     window.addEventListener('keyup', e => this.input.keys[e.code] = false);
     window.addEventListener('mousemove', e => {
@@ -417,7 +472,8 @@ window.Game = {
     UI.updateHUD();
   },
 
-  rebuildActivePetals() {
+  // forceReload puts newly swapped petals into reload state so they must reload before appearing
+  rebuildActivePetals(forceReload = false, singleReloadSlot = -1) {
     this.activePetals = [];
     const slots = Progression.equipped.slice(0, Progression.getSlotCount());
     const dupBonus = Progression.talents.duplicator.tier;
@@ -426,15 +482,17 @@ window.Game = {
       if (!item) return;
       const stats = PetalHelper.getStats(item.petalId, item.rarityId);
       const count = (stats.cluster || 1) + (stats.cluster ? 0 : dupBonus);
+      const needsReload = forceReload || slotIdx === singleReloadSlot;
+
       for (let c = 0; c < count; c++) {
         this.activePetals.push({
           slotIdx,
           subIdx: c,
           subTotal: count,
           stats,
-          hp: stats.maxHp,
-          reloadTimer: 0,
-          dead: false,
+          hp: needsReload ? 0 : stats.maxHp,
+          reloadTimer: needsReload ? stats.reload : 0,
+          dead: needsReload,
           x: this.player.x,
           y: this.player.y
         });
@@ -458,7 +516,6 @@ window.Game = {
     this.projectiles = [];
     this.mobs = [];
 
-    // Return to start screen menu on death
     const startScreen = document.getElementById('start-screen');
     if (startScreen) startScreen.classList.remove('hidden');
   },
@@ -833,7 +890,7 @@ window.Game = {
     ctx.fillStyle = arenaCol;
     ctx.fill();
     ctx.lineWidth = 10;
-    ctx.strokeStyle = '#196f3d';
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
     ctx.stroke();
 
     ctx.strokeStyle = 'rgba(0,0,0,0.08)';
