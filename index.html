@@ -9,7 +9,7 @@
     body { background: #26a65b; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
     canvas { display: block; width: 100vw; height: 100vh; }
 
-    /* Classic Florr.io Start Screen matching reference layout */
+    /* Classic Florr.io Start Screen with Biomes & Loadouts */
     #start-screen { position: fixed; inset: 0; background: #26a65b; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; transition: opacity 0.3s ease; }
     #start-screen.hidden { opacity: 0; pointer-events: none; }
     
@@ -19,7 +19,7 @@
     .ready-btn { background: #2ed573; color: #fff; font-size: 15px; font-weight: 800; border: 2px solid #218c53; padding: 6px 22px; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
     .ready-btn:hover { background: #7bed9f; }
 
-    /* Biome / Region selector */
+    /* Biome Selector */
     .biomes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 520px; width: 90vw; margin-top: 4px; }
     .biome-card { background: rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.2); padding: 8px; border-radius: 8px; text-align: center; cursor: pointer; transition: transform 0.1s, border-color 0.15s; }
     .biome-card:hover { transform: translateY(-2px); border-color: #2ed573; }
@@ -225,7 +225,7 @@
       <h2 style="color:#e84118; font-size:26px;">You were destroyed</h2>
       <p style="font-size:14px; color:#aaa;">Here is everything collected this run:</p>
       <div id="collected-run-grid" class="collected-grid"></div>
-      <button class="talent-btn" style="background:#e84118; font-size:16px; padding:12px;" onclick="Game.respawn()">Continue</button>
+      <button class="talent-btn" style="background:#e84118; font-size:16px; padding:12px;" onclick="Game.respawn()">Return to Menu</button>
     </div>
   </div>
 
@@ -246,6 +246,15 @@
 
   <script>
     let selectedBiome = 'Midgard';
+    let biomeColors = {
+      'Midgard': { bg: '#1e824c', arena: '#26a65b' },
+      'Atlantis': { bg: '#154360', arena: '#1b4f72' },
+      'Muspelheim': { bg: '#641e16', arena: '#78281f' },
+      'The Seven Heavens': { bg: '#2980b9', arena: '#3498db' },
+      'The Duat': { bg: '#7d6608', arena: '#b7950b' },
+      'Niflheim': { bg: '#1b4f72', arena: '#2e86c1' }
+    };
+
     function setBiome(el, name) {
       document.querySelectorAll('.biome-card').forEach(c => c.classList.remove('selected'));
       el.classList.add('selected');
@@ -255,6 +264,11 @@
     function startGame() {
       const flowerName = document.getElementById('flower-name-input').value.trim() || 'Mnesia';
       document.getElementById('start-screen').classList.add('hidden');
+      if (window.Game) {
+        Game.currentBiome = selectedBiome;
+        Game.biomeColors = biomeColors[selectedBiome];
+        Game.startWave(1);
+      }
       UI.toast(`Entering ${selectedBiome} as ${flowerName}`);
     }
   </script>
