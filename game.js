@@ -338,6 +338,8 @@ window.Game = {
   activePetals: [],
   orbitAngle: 0,
   currentOrbitRadius: 68,
+  currentBiome: 'Midgard',
+  biomeColors: { bg: '#1e824c', arena: '#26a65b' },
 
   player: {
     x: 0, y: 0,
@@ -394,7 +396,6 @@ window.Game = {
     this.recalcPlayerStats();
     this.rebuildActivePetals();
     UI.renderLoadout();
-    this.startWave(1);
 
     this.lastTime = performance.now();
     requestAnimationFrame(t => this.loop(t));
@@ -455,7 +456,11 @@ window.Game = {
     this.player.x = 0;
     this.player.y = 0;
     this.projectiles = [];
-    this.startWave(Math.max(1, this.wave - 1));
+    this.mobs = [];
+
+    // Return to start screen menu on death
+    const startScreen = document.getElementById('start-screen');
+    if (startScreen) startScreen.classList.remove('hidden');
   },
 
   loop(now) {
@@ -468,6 +473,10 @@ window.Game = {
   },
 
   update(dt) {
+    const startScreen = document.getElementById('start-screen');
+    const isStarted = startScreen && startScreen.classList.contains('hidden');
+    if (!isStarted) return;
+
     const modalOpen = UI.isAnyModalOpen();
     if (modalOpen) this.input.useMouseMove = false;
 
@@ -809,7 +818,11 @@ window.Game = {
   render() {
     const { ctx, canvas } = this;
     if (!ctx || !canvas) return;
-    ctx.fillStyle = '#1e824c';
+
+    const bgCol = this.biomeColors ? this.biomeColors.bg : '#1e824c';
+    const arenaCol = this.biomeColors ? this.biomeColors.arena : '#26a65b';
+
+    ctx.fillStyle = bgCol;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.save();
@@ -817,7 +830,7 @@ window.Game = {
 
     ctx.beginPath();
     ctx.arc(0, 0, GameConfig.ARENA_RADIUS, 0, Math.PI * 2);
-    ctx.fillStyle = '#26a65b';
+    ctx.fillStyle = arenaCol;
     ctx.fill();
     ctx.lineWidth = 10;
     ctx.strokeStyle = '#196f3d';
