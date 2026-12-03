@@ -59,7 +59,6 @@ window.Progression = {
     'stinger_0': 2
   },
 
-  // Loadout 1 is always the Active Primary Row; Loadout 2 is the Secondary Row
   loadouts: {
     1: [
       { petalId: 'basic', rarityId: 0 },
@@ -106,7 +105,20 @@ window.Progression = {
     return t.swapFloors[t.tier - 1];
   },
 
-  // Swaps the entire Primary and Secondary loadouts and forces petals to reload
+  // Calculate starting wave based on highest rarity petal in inventory
+  getStartingWave() {
+    let maxRarityId = 0;
+    Object.keys(this.inventory).forEach(key => {
+      const parts = key.split('_');
+      const rarId = Number(parts[parts.length - 1]);
+      if (rarId > maxRarityId) maxRarityId = rarId;
+    });
+
+    // Rarity first appears around wave (rarityId * 5), and player starts 3 waves before
+    const firstAppearanceWave = maxRarityId * 5;
+    return Math.max(1, firstAppearanceWave - 3);
+  },
+
   swapLoadouts() {
     const minSwap = this.getMinSwapCooldown();
     const now = performance.now();
@@ -126,13 +138,11 @@ window.Progression = {
       if (item) item.swappedAt = now;
     });
 
-    // Rebuild active petals with forceReload = true so swapped-in petals must reload first
     if (window.Game) Game.rebuildActivePetals(true);
     UI.renderLoadout();
     UI.toast('Swapped Loadouts! Reloading petals...');
   },
 
-  // Equip directly into a specific loadout (1 or 2) and slot index (via drag-and-drop)
   equipToSlot(loadoutId, slotIndex, petalId, rarityId) {
     const key = `${petalId}_${rarityId}`;
     if (!this.inventory[key] || this.inventory[key] <= 0) return;
@@ -164,7 +174,6 @@ window.Progression = {
     UI.renderInventory();
   },
 
-  // Swap or move between two existing loadout slots
   moveSlot(fromLoadoutId, fromIdx, toLoadoutId, toIdx) {
     if (fromLoadoutId === toLoadoutId && fromIdx === toIdx) return;
 
@@ -227,7 +236,6 @@ window.Progression = {
     this.runCollected[key] = (this.runCollected[key] || 0) + count;
   },
 
-  // Quick-equip into first empty slot of Primary Loadout (Shift+Click)
   equip(petalId, rarityId) {
     const key = `${petalId}_${rarityId}`;
     if (!this.inventory[key] || this.inventory[key] <= 0) return;
