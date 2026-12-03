@@ -52,7 +52,6 @@ window.Game = {
   },
 
   updateArenaRadiusForMobScale(maxRarityId) {
-    // When bigger tier mobs (Ultra, Super, Eternal) spawn, the arena expands accordingly
     let multiplier = 1.0;
     if (maxRarityId >= 5) multiplier = 1.4;
     if (maxRarityId >= 7) multiplier = 1.8;
@@ -105,7 +104,6 @@ window.Game = {
   respawn() {
     const deathModal = document.getElementById('death-modal');
     if (deathModal) deathModal.classList.remove('open');
-    Progression.resetRunCollection();
     this.player.hp = this.player.maxHp;
     this.player.x = 0;
     this.player.y = 0;
@@ -560,5 +558,3 @@ window.Game = {
     ctx.restore();
   }
 };
-
-window.addEventListener('load', () => Game.init());
