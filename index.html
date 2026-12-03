@@ -45,7 +45,7 @@
     .side-btn:hover { background: #3b4252; transform: scale(1.04); }
     .badge { background: #e84118; color: #fff; padding: 2px 6px; border-radius: 10px; font-size: 11px; margin-left: 6px; display: none; }
 
-    /* Dual Loadout Bars (Bottom - Always Accessible Above Menus) */
+    /* Dual Loadout Bars (Bottom) */
     #loadout-container { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 40; }
     .loadout-row { display: flex; gap: 8px; background: rgba(0,0,0,0.65); padding: 6px 10px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.18); align-items: center; justify-content: center; }
     .loadout-row.active-row { border-color: #2ed573; box-shadow: 0 0 12px rgba(46,213,115,0.45); }
@@ -269,7 +269,10 @@
       if (window.Game) {
         Game.currentBiome = selectedBiome;
         Game.biomeColors = biomeColors[selectedBiome];
-        Game.startWave(1);
+        
+        // Start 3 waves before the highest rarity petal's introduction wave
+        const targetWave = Progression.getStartingWave();
+        Game.startWave(targetWave);
       }
       UI.toast(`Entering ${selectedBiome} as ${flowerName}`);
     }
