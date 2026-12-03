@@ -29,9 +29,12 @@ window.InputManager = {
     });
 
     window.addEventListener('mousedown', e => {
-      if (e.target !== Game.canvas) return;
-      if (e.button === 0) Game.input.mouseDownLeft = true;
-      if (e.button === 2) Game.input.mouseDownRight = true;
+      if (e.target === Game.canvas) {
+        // Clicking directly on the game canvas contracts/closes open modals
+        UI.closeModals();
+        Game.input.mouseDownLeft = e.button === 0;
+        Game.input.mouseDownRight = e.button === 2;
+      }
     });
 
     window.addEventListener('mouseup', e => {
