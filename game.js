@@ -66,7 +66,6 @@ window.Game = {
     this.player.maxHp = Math.round(baseStats.baseHp * hpMult);
     this.player.bodyDmg = baseStats.bodyDmg;
 
-    // Bulletproof check to never let player HP become null or NaN
     if (this.player.hp === null || this.player.hp === undefined || isNaN(this.player.hp)) {
       this.player.hp = this.player.maxHp;
     } else {
@@ -236,10 +235,10 @@ window.Game = {
         m.x -= pushX;
         m.y -= pushY;
 
+        // Apply direct collision damage to player if invulnerability has expired
         if (this.player.invuln <= 0) {
-          this.player.hp -= m.dmg;
-          m.hp -= Math.max(1, this.player.bodyDmg - m.armor);
-          this.player.invuln = 0.45;
+          this.player.hp -= (m.dmg || 10);
+          this.player.invuln = 0.6;
         }
       }
 
@@ -274,17 +273,9 @@ window.Game = {
         if (p.dead || m.hp <= 0) return;
         const pDistToMob = Math.hypot(p.x - m.x, p.y - m.y);
         if (pDistToMob < p.stats.radius + m.radius) {
-          const mobIncomingDmg = m.dmg * 0.35;
-          const netDmg = Math.max(1, p.stats.dmg - m.armor);
+          const netDmg = Math.max(1, p.stats.dmg - (m.armor || 0));
           m.hp -= netDmg;
-
-          if (p.hp > mobIncomingDmg) {
-            p.hp -= mobIncomingDmg * 0.2;
-          } else {
-            p.hp -= mobIncomingDmg;
-            m.x -= (dx / dist) * 10;
-            m.y -= (dy / dist) * 10;
-          }
+          p.hp -= (m.dmg || 10) * 0.25;
 
           if (p.hp <= 0) {
             p.dead = true;
@@ -308,7 +299,7 @@ window.Game = {
       if (Math.hypot(pr.x - this.player.x, pr.y - this.player.y) < pr.radius + this.player.radius) {
         if (this.player.invuln <= 0) {
           this.player.hp -= pr.dmg;
-          this.player.invuln = 0.3;
+          this.player.invuln = 0.4;
         }
         this.projectiles.splice(i, 1);
         continue;
