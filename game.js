@@ -59,13 +59,14 @@ window.Game = {
   },
 
   recalcPlayerStats() {
-    const baseStats = GameConfig.getPlayerBaseStats(Progression.level);
+    const baseStats = GameConfig.getPlayerBaseStats(Progression.level || 1);
     const hpMult = 1 + Progression.getHealthBonus();
     const oldMax = this.player.maxHp || 200;
     
     this.player.maxHp = Math.round(baseStats.baseHp * hpMult);
     this.player.bodyDmg = baseStats.bodyDmg;
 
+    // Bulletproof check to never let player HP become null or NaN
     if (this.player.hp === null || this.player.hp === undefined || isNaN(this.player.hp)) {
       this.player.hp = this.player.maxHp;
     } else {
