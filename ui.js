@@ -23,6 +23,32 @@ window.UI = {
       });
     }
 
+    // Modal toggles for Loadout & Talents
+    const loadoutBtn = document.getElementById('loadout-btn');
+    const loadoutModal = document.getElementById('loadout-modal');
+    if (loadoutBtn && loadoutModal) {
+      loadoutBtn.addEventListener('click', () => {
+        loadoutModal.classList.toggle('open');
+        this.renderLoadoutModal();
+      });
+    }
+
+    const talentsBtn = document.getElementById('talents-btn');
+    const talentsModal = document.getElementById('talents-modal');
+    if (talentsBtn && talentsModal) {
+      talentsBtn.addEventListener('click', () => {
+        talentsModal.classList.toggle('open');
+      });
+    }
+
+    // Close buttons inside modals
+    document.querySelectorAll('.modal-close').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const modal = e.target.closest('.modal');
+        if (modal) modal.classList.remove('open');
+      });
+    });
+
     const deathModal = document.getElementById('death-modal');
     if (deathModal) {
       const respawnBtn = document.getElementById('respawn-btn');
@@ -69,17 +95,58 @@ window.UI = {
     if (!container) return;
     container.innerHTML = '';
     
-    Progression.equipped.forEach((item) => {
+    const slotCount = Progression.getSlotCount ? Progression.getSlotCount() : Progression.equipped.length;
+    
+    for (let i = 0; i < slotCount; i++) {
+      const item = Progression.equipped[i];
       const slotDiv = document.createElement('div');
       slotDiv.className = 'equip-slot';
       if (item) {
         const stats = PetalHelper.getStats(item.petalId, item.rarityId);
         slotDiv.style.borderColor = stats.rarity.color;
-        slotDiv.textContent = stats.name[0];
+        slotDiv.textContent = stats.name ? stats.name[0] : item.petalId[0].toUpperCase();
       } else {
         slotDiv.textContent = '+';
       }
       container.appendChild(slotDiv);
+    }
+  },
+
+  renderLoadoutModal() {
+    const invContainer = document.getElementById('inventory-list');
+    if (!invContainer) return;
+    invContainer.innerHTML = '';
+
+    if (!Progression.inventory || Progression.inventory.length === 0) {
+      invContainer.innerHTML = '<p class="empty-inv">Your inventory is empty. Defeat mobs to collect petals!</p>';
+      return;
+    }
+
+    Progression.inventory.forEach((invItem, idx) => {
+      const stats = PetalHelper.getStats(invItem.petalId, invItem.rarityId);
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'inventory-item';
+      itemDiv.style.borderColor = stats.rarity.color;
+      itemDiv.innerHTML = `<span>${stats.rarity.name} ${stats.name} (x${invItem.count})</span>`;
+      
+      const equipBtn = document.createElement('button');
+      equipBtn.textContent = 'Equip';
+      equipBtn.onclick = () => {
+        // Find first empty or available slot
+        const slotCount = Progression.getSlotCount();
+        for (let s = 0; s < slotCount; s++) {
+          if (!Progression.equipped[s]) {
+            Progression.equipped[s] = { petalId: invItem.petalId, rarityId: invItem.rarityId };
+            Game.rebuildActivePetals(true);
+            this.renderLoadout();
+            this.renderLoadoutModal();
+            break;
+          }
+        }
+      };
+      
+      itemDiv.appendChild(equipBtn);
+      invContainer.appendChild(itemDiv);
     });
   },
 
