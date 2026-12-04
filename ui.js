@@ -23,7 +23,6 @@ window.UI = {
       });
     }
 
-    // Modal toggles for Loadout & Talents
     const loadoutBtn = document.getElementById('loadout-btn');
     const loadoutModal = document.getElementById('loadout-modal');
     if (loadoutBtn && loadoutModal) {
@@ -41,7 +40,6 @@ window.UI = {
       });
     }
 
-    // Close buttons inside modals
     document.querySelectorAll('.modal-close').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const modal = e.target.closest('.modal');
@@ -73,6 +71,9 @@ window.UI = {
   updateHUD() {
     const waveEl = document.getElementById('hud-wave');
     if (waveEl) waveEl.textContent = `Wave: ${Game.wave}`;
+
+    const mobsEl = document.getElementById('hud-mobs');
+    if (mobsEl) mobsEl.textContent = `Mobs: ${Game.mobs.length}`;
 
     const hpEl = document.getElementById('hud-hp');
     if (hpEl) {
@@ -122,7 +123,7 @@ window.UI = {
       return;
     }
 
-    Progression.inventory.forEach((invItem, idx) => {
+    Progression.inventory.forEach((invItem) => {
       const stats = PetalHelper.getStats(invItem.petalId, invItem.rarityId);
       const itemDiv = document.createElement('div');
       itemDiv.className = 'inventory-item';
@@ -132,7 +133,6 @@ window.UI = {
       const equipBtn = document.createElement('button');
       equipBtn.textContent = 'Equip';
       equipBtn.onclick = () => {
-        // Find first empty or available slot
         const slotCount = Progression.getSlotCount();
         for (let s = 0; s < slotCount; s++) {
           if (!Progression.equipped[s]) {
