@@ -103,10 +103,11 @@ window.Game = {
   },
 
   startWave(num) {
-    this.wave = num;
-    this.mobs = WaveManager.spawnWave(num);
+    this.wave = Math.max(1, num || 1);
+    this.mobs = WaveManager.spawnWave(this.wave);
     this.mobs.forEach(m => {
-      if (!m.hp || isNaN(m.hp)) m.hp = m.maxHp || 30;
+      if (!m.maxHp || isNaN(m.maxHp) || m.maxHp <= 0) m.maxHp = 30;
+      if (!m.hp || isNaN(m.hp) || m.hp <= 0) m.hp = m.maxHp;
     });
     UI.updateHUD();
   },
@@ -523,12 +524,16 @@ window.Game = {
     this.mobs.forEach(m => {
       this.renderMobShape(ctx, m);
 
+      const maxHp = m.maxHp || 30;
+      const hp = m.hp !== undefined ? m.hp : maxHp;
+      const healthRatio = Math.max(0, Math.min(1, hp / maxHp));
+
       const bw = m.radius * 1.8;
       const barY = m.y + m.radius + 6;
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
       ctx.fillRect(m.x - bw / 2, barY, bw, 5);
       ctx.fillStyle = '#2ed573';
-      ctx.fillRect(m.x - bw / 2, barY, bw * Math.max(0, m.hp / m.maxHp), 5);
+      ctx.fillRect(m.x - bw / 2, barY, bw * healthRatio, 5);
 
       ctx.font = 'bold 10px Segoe UI, sans-serif';
       ctx.textAlign = 'center';
