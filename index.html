@@ -1,6 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <title>FlorrMythology</title>
+  
+  <!-- Global On-Screen Error Logger -->
+  <script>
+    window.addEventListener('error', function(event) {
+      let errorBox = document.getElementById('debug-error-box');
+      if (!errorBox) {
+        errorBox = document.createElement('div');
+        errorBox.id = 'debug-error-box';
+        errorBox.style.position = 'fixed';
+        errorBox.style.bottom = '10px';
+        errorBox.style.left = '10px';
+        errorBox.style.right = '10px';
+        errorBox.style.background = 'rgba(231, 76, 60, 0.95)';
+        errorBox.style.color = '#fff';
+        errorBox.style.padding = '12px';
+        errorBox.style.fontFamily = 'monospace';
+        errorBox.style.fontSize = '12px';
+        errorBox.style.zIndex = '999999';
+        errorBox.style.maxHeight = '180px';
+        errorBox.style.overflowY = 'auto';
+        errorBox.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
+        document.body.appendChild(errorBox);
+      }
+      errorBox.innerHTML += `<div style="margin-bottom: 4px;">[Error] ${event.message} <br><small>(${event.filename.split('/').pop()}:${event.lineno})</small></div>`;
+    });
+  </script>
+
+  <!-- Your game stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Your HTML layout / Canvas / Modals go here -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Script files loaded at the bottom -->
+  <script src="config.js"></script>
+  <script src="petals.js"></script>
+  <script src="mobs.js"></script>
+  <script src="progression.js"></script>
+  <script src="ui.js"></script>
+  <script src="input.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
+
+<html lang="en">
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>florr.io</title>
