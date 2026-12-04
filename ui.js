@@ -24,19 +24,16 @@ window.UI = {
     }
 
     const loadoutBtn = document.getElementById('loadout-btn');
-    const loadoutModal = document.getElementById('loadout-modal');
-    if (loadoutBtn && loadoutModal) {
+    if (loadoutBtn) {
       loadoutBtn.addEventListener('click', () => {
-        loadoutModal.classList.toggle('open');
-        this.renderLoadoutModal();
+        this.openModal('loadout-modal');
       });
     }
 
     const talentsBtn = document.getElementById('talents-btn');
-    const talentsModal = document.getElementById('talents-modal');
-    if (talentsBtn && talentsModal) {
+    if (talentsBtn) {
       talentsBtn.addEventListener('click', () => {
-        talentsModal.classList.toggle('open');
+        this.openModal('talents-modal');
       });
     }
 
@@ -54,6 +51,17 @@ window.UI = {
         respawnBtn.addEventListener('click', () => {
           Game.respawn();
         });
+      }
+    }
+  },
+
+  openModal(modalId) {
+    this.closeModals();
+    const modal = document.getElementById(modalId);
+    if (modal) {
+      modal.classList.add('open');
+      if (modalId === 'loadout-modal') {
+        this.renderLoadoutModal();
       }
     }
   },
