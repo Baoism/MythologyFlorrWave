@@ -58,16 +58,25 @@ window.Game = {
     this.dynamicArenaRadius = GameConfig.ARENA_RADIUS * multiplier;
   },
 
-  recalcPlayerStats() {
+  
+recalcPlayerStats() {
     const baseStats = GameConfig.getPlayerBaseStats(Progression.level);
     const hpMult = 1 + Progression.getHealthBonus();
-    const ratio = this.player.maxHp > 0 ? (this.player.hp / this.player.maxHp) : 1;
+    const oldMax = this.player.maxHp || 200;
+    
     this.player.maxHp = Math.round(baseStats.baseHp * hpMult);
     this.player.bodyDmg = baseStats.bodyDmg;
-    this.player.hp = Math.min(this.player.maxHp, Math.max(1, this.player.maxHp * ratio));
+
+    // Safely initialize or scale HP without letting it become null or NaN
+    if (this.player.hp === null || this.player.hp === undefined || isNaN(this.player.hp)) {
+      this.player.hp = this.player.maxHp;
+    } else {
+      const ratio = oldMax > 0 ? (this.player.hp / oldMax) : 1;
+      this.player.hp = Math.min(this.player.maxHp, Math.max(1, Math.round(this.player.maxHp * ratio)));
+    }
     UI.updateHUD();
   },
-
+  
   rebuildActivePetals(forceReload = false, singleReloadSlot = -1) {
     this.activePetals = [];
     const slots = Progression.equipped.slice(0, Progression.getSlotCount());
