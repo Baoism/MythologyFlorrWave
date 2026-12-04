@@ -58,6 +58,11 @@ window.UI = {
     }
   },
 
+  closeModals() {
+    const modals = document.querySelectorAll('.modal');
+    modals.forEach(m => m.classList.remove('open'));
+  },
+
   isAnyModalOpen() {
     const deathModal = document.getElementById('death-modal');
     if (deathModal && deathModal.classList.contains('open')) return true;
