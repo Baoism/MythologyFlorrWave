@@ -235,7 +235,6 @@ window.Game = {
         m.x -= pushX;
         m.y -= pushY;
 
-        // Apply direct collision damage to player if invulnerability has expired
         if (this.player.invuln <= 0) {
           this.player.hp -= (m.dmg || 10);
           this.player.invuln = 0.6;
