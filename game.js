@@ -558,3 +558,16 @@ window.Game = {
     ctx.restore();
   }
 };
+
+
+ctx.fillStyle = '#2d3436';
+    ctx.beginPath();
+    ctx.arc(this.player.x - 7, this.player.y - 4, 3, 0, Math.PI * 2);
+    ctx.arc(this.player.x + 7, this.player.y - 4, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+};
+
+window.addEventListener('load', () => Game.init());
