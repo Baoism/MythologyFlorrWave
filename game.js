@@ -58,8 +58,7 @@ window.Game = {
     this.dynamicArenaRadius = GameConfig.ARENA_RADIUS * multiplier;
   },
 
-  
-recalcPlayerStats() {
+  recalcPlayerStats() {
     const baseStats = GameConfig.getPlayerBaseStats(Progression.level);
     const hpMult = 1 + Progression.getHealthBonus();
     const oldMax = this.player.maxHp || 200;
@@ -67,7 +66,6 @@ recalcPlayerStats() {
     this.player.maxHp = Math.round(baseStats.baseHp * hpMult);
     this.player.bodyDmg = baseStats.bodyDmg;
 
-    // Safely initialize or scale HP without letting it become null or NaN
     if (this.player.hp === null || this.player.hp === undefined || isNaN(this.player.hp)) {
       this.player.hp = this.player.maxHp;
     } else {
@@ -76,7 +74,7 @@ recalcPlayerStats() {
     }
     UI.updateHUD();
   },
-  
+
   rebuildActivePetals(forceReload = false, singleReloadSlot = -1) {
     this.activePetals = [];
     const slots = Progression.equipped.slice(0, Progression.getSlotCount());
@@ -107,6 +105,10 @@ recalcPlayerStats() {
   startWave(num) {
     this.wave = num;
     this.mobs = WaveManager.spawnWave(num);
+    // Ensure every spawned mob has a valid HP value
+    this.mobs.forEach(m => {
+      if (!m.hp || isNaN(m.hp)) m.hp = m.maxHp || 30;
+    });
     UI.updateHUD();
   },
 
