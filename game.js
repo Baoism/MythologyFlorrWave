@@ -105,7 +105,6 @@ window.Game = {
   startWave(num) {
     this.wave = num;
     this.mobs = WaveManager.spawnWave(num);
-    // Ensure every spawned mob has a valid HP value
     this.mobs.forEach(m => {
       if (!m.hp || isNaN(m.hp)) m.hp = m.maxHp || 30;
     });
