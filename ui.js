@@ -62,6 +62,8 @@ window.UI = {
       modal.classList.add('open');
       if (modalId === 'loadout-modal') {
         this.renderLoadoutModal();
+      } else if (modalId === 'talents-modal') {
+        this.renderTalentsModal();
       }
     }
   },
@@ -160,6 +162,58 @@ window.UI = {
       
       itemDiv.appendChild(equipBtn);
       invContainer.appendChild(itemDiv);
+    });
+  },
+
+  renderTalentsModal() {
+    const talentsContainer = document.querySelector('#talents-modal .modal-content, #talents-modal');
+    if (!talentsContainer) return;
+    
+    let contentBox = talentsContainer.querySelector('.talents-list');
+    if (!contentBox) {
+      contentBox = document.createElement('div');
+      contentBox.className = 'talents-list';
+      talentsContainer.appendChild(contentBox);
+    }
+    contentBox.innerHTML = '';
+
+    if (!Progression.talents) return;
+
+    Object.keys(Progression.talents).forEach(key => {
+      const talent = Progression.talents[key];
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'talent-row';
+      itemDiv.style.marginBottom = '12px';
+      itemDiv.style.padding = '8px';
+      itemDiv.style.background = 'rgba(0,0,0,0.1)';
+      itemDiv.style.borderRadius = '6px';
+
+      const cost = talent.tier < talent.maxTier ? talent.costs[talent.tier] : 'MAX';
+
+      itemDiv.innerHTML = `
+        <div style="font-weight:bold;">${talent.name} (Tier ${talent.tier}/${talent.maxTier})</div>
+        <div style="font-size:11px; opacity:0.8; margin: 4px 0;">${talent.desc}</div>
+      `;
+
+      if (talent.tier < talent.maxTier) {
+        const btn = document.createElement('button');
+        btn.textContent = `Upgrade (Cost: ${cost} TP)`;
+        btn.style.marginTop = '4px';
+        btn.onclick = () => {
+          if (Progression.tp >= cost) {
+            Progression.tp -= cost;
+            talent.tier++;
+            Game.recalcPlayerStats();
+            this.renderTalentsModal();
+            UI.updateHUD();
+          } else {
+            UI.toast('Not enough Talent Points (TP)!');
+          }
+        };
+        itemDiv.appendChild(btn);
+      }
+
+      contentBox.appendChild(itemDiv);
     });
   },
 
